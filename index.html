@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bitcoin Reorgs of 2+ Blocks</title>
+<style>
+:root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --border: #30363d;
+    --text: #e6edf3;
+    --text-muted: #8b949e;
+    --accent: #f7931a;
+    --accent-dim: #f7931a33;
+    --red: #f85149;
+    --yellow: #d29922;
+    --green: #3fb950;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding: 2rem 1rem;
+}
+.container {
+    max-width: 1100px;
+    margin: 0 auto;
+}
+h1 {
+    font-size: 1.75rem;
+    margin-bottom: 0.25rem;
+    color: var(--accent);
+}
+.subtitle {
+    color: var(--text-muted);
+    margin-bottom: 2rem;
+    font-size: 0.95rem;
+}
+.stats {
+    display: flex;
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+    flex-wrap: wrap;
+}
+.stat {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem 1.5rem;
+    min-width: 150px;
+}
+.stat-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--accent);
+}
+.stat-label {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+}
+th {
+    text-align: left;
+    padding: 0.75rem 1rem;
+    border-bottom: 2px solid var(--border);
+    color: var(--text-muted);
+    font-weight: 600;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+td {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--border);
+}
+tr.clickable {
+    cursor: pointer;
+}
+tr.clickable:hover {
+    background: var(--accent-dim);
+}
+.depth-high { color: var(--red); font-weight: 700; }
+.depth-med { color: var(--yellow); font-weight: 600; }
+.badge {
+    display: inline-block;
+    padding: 0.15rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+.badge-historical {
+    background: #f8514922;
+    color: var(--red);
+    border: 1px solid #f8514944;
+}
+.badge-dataset {
+    background: #3fb95022;
+    color: var(--green);
+    border: 1px solid #3fb95044;
+}
+.details-row {
+    display: none;
+}
+.details-row.open {
+    display: table-row;
+}
+.details-row td {
+    padding: 0.5rem 1rem 1rem;
+    background: var(--surface);
+}
+.details-table {
+    width: 100%;
+    font-size: 0.8rem;
+}
+.details-table th {
+    font-size: 0.7rem;
+    padding: 0.4rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+}
+.details-table td {
+    padding: 0.4rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+}
+.hash {
+    font-family: "SF Mono", "Fira Code", monospace;
+    font-size: 0.75rem;
+    word-break: break-all;
+}
+a { color: var(--accent); }
+.section-title {
+    font-size: 1.1rem;
+    margin: 2rem 0 0.5rem;
+    color: var(--text);
+}
+.note {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    margin-bottom: 1.5rem;
+}
+.methodology {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.25rem 1.5rem;
+    margin-top: 2rem;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+}
+.methodology h2 {
+    font-size: 0.95rem;
+    color: var(--text);
+    margin-bottom: 0.5rem;
+}
+.methodology a {
+    color: var(--accent);
+}
+footer {
+    margin-top: 2.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+</style>
+</head>
+<body>
+<div class="container">
+    <h1>Bitcoin Reorgs: 2+ Blocks</h1>
+    <p class="subtitle">Every known Bitcoin chain reorganization of depth 2 or more blocks.</p>
+
+    <div class="stats">
+        <div class="stat">
+            <div class="stat-value">17</div>
+            <div class="stat-label">Total 2+ block reorgs</div>
+        </div>
+        <div class="stat">
+            <div class="stat-value">2,016</div>
+            <div class="stat-label">Stale blocks in dataset</div>
+        </div>
+        <div class="stat">
+            <div class="stat-value">2,006</div>
+            <div class="stat-label">Heights with stale blocks</div>
+        </div>
+        <div class="stat">
+            <div class="stat-value">74,638–941,882</div>
+            <div class="stat-label">Dataset range</div>
+        </div>
+    </div>
+
+    <p class="note">Click rows from the stale-blocks dataset to expand stale block details.</p>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Heights</th>
+                <th>Depth</th>
+                <th>Notes</th>
+                <th>Source</th>
+            </tr>
+        </thead>
+        <tbody>
+            
+            <tr>
+                <td>2010-08-15</td>
+                <td>74,638</td>
+                <td class="depth-high">51</td>
+                <td>Value overflow bug — 184 billion BTC created, fixed in 0.3.10 <a href="https://www.bitmex.com/blog/a-complete-history-of-bitcoins-consensus-forks-2022-update">[source]</a></td>
+                <td><span class="badge badge-historical">consensus bug</span></td>
+            </tr>
+            <tr class="clickable" onclick="toggleDetails(2)">
+                <td>~2012-06 (est.)</td>
+                <td>180,804–180,805</td>
+                <td class="">2</td>
+                <td>Natural reorg</td>
+                <td><span class="badge badge-dataset">stale-blocks dataset</span></td>
+            </tr>
+            <tr class="details-row" id="details-2">
+                <td colspan="5">
+                    <table class="details-table">
+                        <thead><tr><th>Height</th><th>Stale Block Hash</th><th>Timestamp</th></tr></thead>
+                        <tbody><tr>
+                    <td>180,804</td>
+                    <td class="hash">000000000000024abcf33997a08f649b0591419a50728388e96e84bad5d28620</td>
+                    <td>no header data</td>
+                </tr><tr>
+                    <td>180,805</td>
+                    <td class="hash">00000000000008fb3fab4e7ccc0af45af59a5e2bcc4b12d171b682e676684306</td>
+                    <td>no header data</td>
+                </tr></tbody>
+                    </table>
+                </td>
+            </tr>
+            <tr class="clickable" onclick="toggleDetails(3)">
+                <td>~2012-07 (est.)</td>
+                <td>186,560–186,561</td>
+                <td class="">2</td>
+                <td>Natural reorg</td>
+                <td><span class="badge badge-dataset">stale-blocks dataset</span></td>
+            </tr>
+            <tr class="details-row" id="details-3">
+                <td colspan="5">
+                    <table class="details-table">
+                        <thead><tr><th>Height</th><th>Stale Block Hash</th><th>Timestamp</th></tr></thead>
+                        <tbody><tr>
+                    <td>186,560</td>
+                    <td class="hash">0000000000000208442f654ec478efb4e8478c7810e961708e996ef5e8e0d74e</td>
+                    <td>no header data</td>
+                </tr><tr>
+                    <td>186,561</td>
+                    <td class="hash">0000000000000688d3eab15c93c501bcb45f8fb554e9502866a3a60ae6cdc49f</td>
+                    <td>no header data</td>
+                </tr></tbody>
+                    </table>
+                </td>
+            </tr>
+            <tr class="clickable" onclick="toggleDetails(4)">
+                <td>~2012-12 (est.)</td>
+                <td>209,436–209,437</td>
+                <td class="">2</td>
+                <td>Natural reorg</td>
+                <td><span class="badge badge-dataset">stale-blocks dataset</span></td>
+            </tr>
+            <tr class="details-row" id="details-4">
+                <td colspan="5">
+                    <table class="details-table">
+                        <thead><tr><th>Height</th><th>Stale Block Hash</th><th>Timestamp</th></tr></thead>
+                        <tbody><tr>
+                    <td>209,436</td>
+                    <td class="hash">0000000000000485a671c5ef34c84f9c90d4978bc891bfe48c36931d2dbf1e55</td>
+                    <td>no header data</td>
+                </tr><tr>
+                    <td>209,437</td>
+                    <td class="hash">00000000000003d9b1e3cd404be72a33a8beedeca1af530837ea7077df248d35</td>
+                    <td>no header data</td>
+                </tr></tbody>
+                    </table>
+                </td>
+            </tr>
+            <tr>
+                <td>2013-03-11</td>
+                <td>225,430+</td>
+                <td class="depth-high">24</td>
+                <td>BDB→LevelDB migration — accidental hard fork from database lock limits <a href="https://www.bitmex.com/blog/a-complete-history-of-bitcoins-consensus-forks-2022-update">[source]</a></td>
+                <td><span class="badge badge-historical">consensus bug</span></td>
+            </tr>
+            <tr class="clickable" onclick="toggleDetails(6)">
+                <td>2013-09-18</td>
+                <td>258,649–258,650</td>
+                <td class="">2</td>
+                <td>Natural reorg</td>
+                <td><span class="badge badge-dataset">stale-blocks dataset</span></td>
+            </tr>
+            <tr class="details-row" id="details-6">
+                <td colspan="5">
+                    <table class="details-table">
+                        <thead><tr><th>Height</th><th>Stale Block Hash</th><th>Timestamp</th></tr></thead>
+                        <tbody><tr>
+                    <td>258,649</td>
+                    <td class="hash">0000000000000003aafc6660aa3d288315178447ad391a5f68011d4bd30deea3</td>
+                    <td>2013-09-18 14:01:40 UTC</td>
+                </tr><tr>
+                    <td>258,650</td>
+                    <td class="hash">00000000000000182044e87a9cebd39da00e5a2aa970bdcd302392917882e8c1</td>
+                    <td>no header data</td>
+                </tr></tbody>
+                    </table>
+                </td>
+            </tr>
+            <tr class="clickable" onclick="toggleDetails(7)">
+                <td>2013-10-02</td>
+                <td>261,198–261,199</td>
+                <td class="">2</td>
+                <td>Natural reorg</td>
+                <td><span class="badge badge-dataset">stale-blocks dataset</span></td>
+            </tr>
+            <tr class="details-row" id="details-7">
+                <td colspan="5">
+                    <table class="details-table">
+                        <thead><tr><th>Height</th><th>Stale Block Hash</th><th>Timestamp</th></tr></thead>
+                        <tbody><tr>
+                    <td>261,198</td>
+                    <td class="hash">00000000000000168b0dfa91f97dadddaa7172829e6bc0520af99a56eb3d8706</td>
+                    <td>2013-10-02 03:30:01 UTC</td>
+                </tr><tr>
+                    <td>261,199</td>
+                    <td class="hash">000000000000000b1d220bf1bff1f479bfff9e041785a2a465cfb21649d65959</td>
+                    <td>2013-10-02 03:42:20 UTC</td>
+                </tr></tbody>
+                    </table>
+                </td>
+            </tr>
+            <tr class="clickable" onclick="toggleDetails(8)">
+                <td>~2015-02 (est.)</td>
+                <td>322,947–322,948</td>
+                <td class="">2</td>
+                <td>Natural reorg</td>
+                <td><span class="badge badge-dataset">stale-blocks dataset</span></td>
+            </tr>
+            <tr class="details-row" id="details-8">
+                <td colspan="5">
+                    <table class="details-table">
+                        <thead><tr><th>Height</th><th>Stale Block Hash</th><th>Timestamp</th></tr></thead>
+                        <tbody><tr>
+                    <td>322,947</td>
+                    <td class="hash">000000000000000016b87bbb9ef948781af50fd4b7d66e10db4b7bc1d81c18e2</td>
+                    <td>no header data</td>
+                </tr><tr>
+                    <td>322,948</td>
+                    <td class="hash">0000000000000000054b9c8be6e85fa339efaea37ab3c1986e7f45badec7547c</td>
+                    <td>no header data</td>
+                </tr></tbody>
+                    </table>
+                </td>
+            </tr>
+            <tr class="clickable" onclick="toggleDetails(9)">
+                <td>2015-03-19</td>
+                <td>348,322–348,323</td>
+                <td class="">2</td>
+                <td>Natural reorg</td>
+                <td><span class="badge badge-dataset">stale-blocks dataset</span></td>
+            </tr>
+            <tr class="details-row" id="details-9">
+                <td colspan="5">
+                    <table class="details-table">
+                        <thead><tr><th>Height</th><th>Stale Block Hash</th><th>Timestamp</th></tr></thead>
+                        <tbody><tr>
+                    <td>348,322</td>
+                    <td class="hash">00000000000000000d380a24b456203a3ffe281e28cf9d74a5c114fe9d5d0915</td>
+                    <td>2015-03-19 20:31:47 UTC</td>
+                </tr><tr>
+                    <td>348,323</td>
+                    <td class="hash">00000000000000000811b958ae99a783e29cd8be33b266b3716cc96f5758c560</td>
+                    <td>no header data</td>
+                </tr></tbody>
+                    </table>
+                </td>
+            </tr>
+            <tr class="clickable" onclick="toggleDetails(10)">
+                <td>2015-06-01</td>
+                <td>358,998–358,999</td>
+                <td class="">2</td>
+                <td>Natural reorg</td>
+                <td><span class="badge badge-dataset">stale-blocks dataset</span></td>
+            </tr>
+            <tr class="details-row" id="details-10">
+                <td colspan="5">
+                    <table class="details-table">
+                        <thead><tr><th>Height</th><th>Stale Block Hash</th><th>Timestamp</th></tr></thead>
+                        <tbody><tr>
+                    <td>358,998</td>
+                    <td class="hash">0000000000000000090162c2cedda0190d580cd2a554aa1c582f366d5b7cf0bc</td>
+                    <td>2015-06-01 21:29:55 UTC</td>
+                </tr><tr>
+                    <td>358,999</td>
+                    <td class="hash">00000000000000000e9769320b47364ee6e6c33f3de1fa421de6aefc8d80218b</td>
+                    <td>2015-06-01 21:31:56 UTC</td>
+                </tr></tbody>
+                    </table>
+                </td>
+            </tr>
+            <tr>
+                <td>2015-07-04</td>
+                <td>~363,731+</td>
+                <td class="depth-high">6</td>
+                <td>BIP66 activation — miners falsely signaled support (SPY mining) <a href="https://www.bitmex.com/blog/a-complete-history-of-bitcoins-consensus-forks-2022-update">[source]</a></td>
+                <td><span class="badge badge-historical">consensus bug</span></td>
+            </tr>
+            <tr class="clickable" onclick="toggleDetails(12)">
+                <td>~2016-03 (est.)</td>
+                <td>377,837–377,838</td>
+                <td class="">2</td>
+                <td>Natural reorg</td>
+                <td><span class="badge badge-dataset">stale-blocks dataset</span></td>
+            </tr>
+            <tr class="details-row" id="details-12">
+                <td colspan="5">
+                    <table class="details-table">
+                        <thead><tr><th>Height</th><th>Stale Block Hash</th><th>Timestamp</th></tr></thead>
+                        <tbody><tr>
+                    <td>377,837</td>
+                    <td class="hash">00000000000000000d0de686e69d560ecbc520cf1e9c43bf3b9b5e1e113bbe66</td>
+                    <td>no header data</td>
+                </tr><tr>
+                    <td>377,838</td>
+                    <td class="hash">00000000000000000eb46756b9853fc4c096bd9d28e183c6675b72aacef384d8</td>
+                    <td>no header data</td>
+                </tr></tbody>
+                    </table>
+                </td>
+            </tr>
+            <tr class="clickable" onclick="toggleDetails(13)">
+                <td>2015-11-11</td>
+                <td>383,105–383,106</td>
+                <td class="">2</td>
+                <td>Natural reorg</td>
+                <td><span class="badge badge-dataset">stale-blocks dataset</span></td>
+            </tr>
+            <tr class="details-row" id="details-13">
+                <td colspan="5">
+                    <table class="details-table">
+                        <thead><tr><th>Height</th><th>Stale Block Hash</th><th>Timestamp</th></tr></thead>
+                        <tbody><tr>
+                    <td>383,105</td>
+                    <td class="hash">00000000000000000e249cba46070944568bd92bd15ffceff37b979e7ea737c4</td>
+                    <td>2015-11-11 19:01:57 UTC</td>
+                </tr><tr>
+                    <td>383,106</td>
+                    <td class="hash">000000000000000000dd60efc3e2dda26bd4d0af7165d3ea3355f67b1e2c4801</td>
+                    <td>2015-11-11 19:08:52 UTC</td>
+                </tr></tbody>
+                    </table>
+                </td>
+            </tr>
+            <tr class="clickable" onclick="toggleDetails(14)">
+                <td>2017-08-01</td>
+                <td>478,559–478,576</td>
+                <td class="depth-high">18</td>
+                <td>Bitcoin Cash fork — BCH blocks seen as stale by BTC nodes <a href="https://blog.bitmex.com/bitcoins-consensus-forks/">[source]</a></td>
+                <td><span class="badge badge-dataset">stale-blocks dataset</span></td>
+            </tr>
+            <tr class="details-row" id="details-14">
+                <td colspan="5">
+                    <table class="details-table">
+                        <thead><tr><th>Height</th><th>Stale Block Hash</th><th>Timestamp</th></tr></thead>
+                        <tbody><tr>
+                    <td>478,559</td>
+                    <td class="hash">000000000000000000651ef99cb9fcbe0dadde1d424bd9f15ff20136191a5eec</td>
+                    <td>2017-08-01 18:12:41 UTC</td>
+                </tr><tr>
+                    <td>478,560</td>
+                    <td class="hash">000000000000000000b15ad892af8f6aca4462d46d0b6e5884cadc033c8f257b</td>
+                    <td>2017-08-01 18:33:06 UTC</td>
+                </tr><tr>
+                    <td>478,561</td>
+                    <td class="hash">00000000000000000013ee8874665f73862a3a0b6a30f895fe34f4c94d3e8a15</td>
+                    <td>2017-08-01 18:37:19 UTC</td>
+                </tr><tr>
+                    <td>478,562</td>
+                    <td class="hash">0000000000000000005c6e82aa704d326a3a2d6a4aa09f1725f532da8bb8de4d</td>
+                    <td>2017-08-01 18:52:58 UTC</td>
+                </tr><tr>
+                    <td>478,563</td>
+                    <td class="hash">00000000000000000075b392115615c1a902b5f0146a4443e03f3970d3e5eacc</td>
+                    <td>2017-08-01 19:37:44 UTC</td>
+                </tr><tr>
+                    <td>478,564</td>
+                    <td class="hash">000000000000000000cf374d1d8ef33531b17add73666e0ffb054b719154b461</td>
+                    <td>2017-08-01 21:05:15 UTC</td>
+                </tr><tr>
+                    <td>478,565</td>
+                    <td class="hash">0000000000000000004ee839b34c010167282542842e5cdfa95565ff3ca01df0</td>
+                    <td>2017-08-01 21:35:44 UTC</td>
+                </tr><tr>
+                    <td>478,566</td>
+                    <td class="hash">000000000000000000f7cea97c1788ce520eb00ace746cf21f0291bb241ef1fb</td>
+                    <td>2017-08-01 21:39:21 UTC</td>
+                </tr><tr>
+                    <td>478,567</td>
+                    <td class="hash">000000000000000000047372adb9376211d78249ed7c18fbd50f28786a2cb0ba</td>
+                    <td>2017-08-01 23:38:29 UTC</td>
+                </tr><tr>
+                    <td>478,568</td>
+                    <td class="hash">000000000000000000d822690c0a665adc40004e6f258569ce7176797cde52fe</td>
+                    <td>2017-08-02 01:07:01 UTC</td>
+                </tr><tr>
+                    <td>478,569</td>
+                    <td class="hash">0000000000000000006d078729027d9ef5fefa1bdc45a025df45ae335508a57f</td>
+                    <td>2017-08-02 02:51:49 UTC</td>
+                </tr><tr>
+                    <td>478,570</td>
+                    <td class="hash">000000000000000000e29f8c626dd806633e7fe23004126ab4ec157ad720660b</td>
+                    <td>2017-08-02 03:15:01 UTC</td>
+                </tr><tr>
+                    <td>478,571</td>
+                    <td class="hash">0000000000000000012401ef17c6eefc28a25ebc98ac5c085174d5f418ebc3db</td>
+                    <td>2017-08-02 16:20:19 UTC</td>
+                </tr><tr>
+                    <td>478,572</td>
+                    <td class="hash">000000000000000000a0341837a540515e7e3a2eb576edfff40ba00580564f77</td>
+                    <td>2017-08-02 16:36:31 UTC</td>
+                </tr><tr>
+                    <td>478,573</td>
+                    <td class="hash">000000000000000000a818c2894cbbecf77da16ca526e3d59929ce5afd8f0644</td>
+                    <td>2017-08-02 18:01:34 UTC</td>
+                </tr><tr>
+                    <td>478,574</td>
+                    <td class="hash">000000000000000001162ca943e9bd7e21dff16c07ea60350e4a6ff0a6ae4158</td>
+                    <td>2017-08-02 18:38:19 UTC</td>
+                </tr><tr>
+                    <td>478,575</td>
+                    <td class="hash">00000000000000000013f40b18504029e9ab3cdff57b948f9e8dc6a7ea872ed2</td>
+                    <td>2017-08-03 02:03:51 UTC</td>
+                </tr><tr>
+                    <td>478,576</td>
+                    <td class="hash">000000000000000001416af072f8989829f4c60a1a9658e1cec08411798e4ffa</td>
+                    <td>2017-08-03 02:27:40 UTC</td>
+                </tr></tbody>
+                    </table>
+                </td>
+            </tr>
+            <tr class="clickable" onclick="toggleDetails(15)">
+                <td>2020-11-11</td>
+                <td>656,477–656,478</td>
+                <td class="">2</td>
+                <td>Natural 2-block reorg</td>
+                <td><span class="badge badge-dataset">stale-blocks dataset</span></td>
+            </tr>
+            <tr class="details-row" id="details-15">
+                <td colspan="5">
+                    <table class="details-table">
+                        <thead><tr><th>Height</th><th>Stale Block Hash</th><th>Timestamp</th></tr></thead>
+                        <tbody><tr>
+                    <td>656,477</td>
+                    <td class="hash">0000000000000000000457df9961a123212340daf566b899aaa54197d0648d1b</td>
+                    <td>2020-11-11 18:49:01 UTC</td>
+                </tr><tr>
+                    <td>656,478</td>
+                    <td class="hash">00000000000000000005f8f74e57aa4584aacfed509b8a6feb20bc22e7d60a34</td>
+                    <td>2020-11-11 18:59:35 UTC</td>
+                </tr></tbody>
+                    </table>
+                </td>
+            </tr>
+            <tr class="clickable" onclick="toggleDetails(16)">
+                <td>2023-05-07</td>
+                <td>788,686–788,687</td>
+                <td class="">2</td>
+                <td>Natural 2-block reorg</td>
+                <td><span class="badge badge-dataset">stale-blocks dataset</span></td>
+            </tr>
+            <tr class="details-row" id="details-16">
+                <td colspan="5">
+                    <table class="details-table">
+                        <thead><tr><th>Height</th><th>Stale Block Hash</th><th>Timestamp</th></tr></thead>
+                        <tbody><tr>
+                    <td>788,686</td>
+                    <td class="hash">000000000000000000032e2236a4c96c9dfc0f9f7993be6675fefb8fb6200b4b</td>
+                    <td>2023-05-07 20:45:10 UTC</td>
+                </tr><tr>
+                    <td>788,687</td>
+                    <td class="hash">0000000000000000000070ec61b72a3cab40a0f5cea33e4266a08044fd48ee27</td>
+                    <td>2023-05-07 20:47:02 UTC</td>
+                </tr></tbody>
+                    </table>
+                </td>
+            </tr>
+            <tr class="clickable" onclick="toggleDetails(17)">
+                <td>2026-03-23</td>
+                <td>941,881–941,882</td>
+                <td class="">2</td>
+                <td>Foundry USA vs AntPool/ViaBTC mining race <a href="https://www.coindesk.com/tech/2026/03/24/bitcoin-s-mining-concentration-just-showed-up-in-a-rare-2-block-reorg">[source]</a></td>
+                <td><span class="badge badge-dataset">stale-blocks dataset</span></td>
+            </tr>
+            <tr class="details-row" id="details-17">
+                <td colspan="5">
+                    <table class="details-table">
+                        <thead><tr><th>Height</th><th>Stale Block Hash</th><th>Timestamp</th></tr></thead>
+                        <tbody><tr>
+                    <td>941,881</td>
+                    <td class="hash">00000000000000000001b3ff8b13e57c3ec1eca3ba7d2937edbd9f219eb2d9f3</td>
+                    <td>2026-03-23 15:49:35 UTC</td>
+                </tr><tr>
+                    <td>941,882</td>
+                    <td class="hash">00000000000000000000c81cbf94a12ca498e72eb8530f7061c8746cf9687b2e</td>
+                    <td>2026-03-23 15:51:19 UTC</td>
+                </tr></tbody>
+                    </table>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="methodology">
+        <h2>Methodology</h2>
+        <p>Data from the <a href="https://github.com/bitcoin-data/stale-blocks">bitcoin-data/stale-blocks</a>
+        dataset (CC0), which contains 2,016 stale block headers observed by a monitoring node.
+        Multi-block reorgs are identified by finding consecutive block heights that each have stale blocks —
+        indicating the competing chain persisted across multiple blocks before being orphaned.</p>
+        <p style="margin-top:0.5rem">Three major consensus-bug reorgs (2010, 2013, 2015) are included from
+        <a href="https://www.bitmex.com/blog/a-complete-history-of-bitcoins-consensus-forks-2022-update">BitMEX Research</a>
+        but are not present in the stale-blocks dataset.</p>
+        <p style="margin-top:0.5rem">Reorg #11 (height 478,559, depth 18) is the Bitcoin Cash fork —
+        BCH blocks appearing as stale tips to BTC nodes, not a true BTC chain reorg.</p>
+        <p style="margin-top:0.5rem">This is not guaranteed to be exhaustive. The stale-blocks dataset depends on
+        what a single monitoring node observed. Natural reorgs that resolved before propagating to that node
+        would be missing.</p>
+    </div>
+
+    <footer>
+        Generated 2026-03-24 11:14 UTC &middot;
+        <a href="https://github.com/bitcoin-data/stale-blocks">Data source</a>
+    </footer>
+</div>
+<script>
+function toggleDetails(n) {
+    const row = document.getElementById("details-" + n);
+    if (row) row.classList.toggle("open");
+}
+</script>
+</body>
+</html>
